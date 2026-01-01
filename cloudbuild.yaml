@@ -1,0 +1,33 @@
+steps:
+# Build the container image
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', '-t', 'gcr.io/myresume-457817/investorhub', '.']
+
+# Push the container image to Container Registry
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['push', 'gcr.io/myresume-457817/investorhub']
+
+# Deploy container image to Cloud Run in the correct project
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  entrypoint: gcloud
+  args:
+  - 'run'
+  - 'deploy'
+  - 'investorhub'
+  - '--image'
+  - 'gcr.io/myresume-457817/investorhub'
+  - '--region'
+  - 'us-central1'
+  - '--platform'
+  - 'managed'
+  - '--allow-unauthenticated'
+  - '--service-account'
+  - '711582759542-compute@developer.gserviceaccount.com'
+  - '--project'
+  - 'myresume-457817'
+
+images:
+- 'gcr.io/myresume-457817/investorhub'
+
+options:
+  logging: CLOUD_LOGGING_ONLY 
