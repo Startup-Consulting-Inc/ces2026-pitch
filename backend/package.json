@@ -4,7 +4,12 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node index.js"
+    "start": "node index.js",
+    "seed": "node seed-data.js",
+    "create-judges": "node create-judge-users.js",
+    "generate-links": "node generate-judge-links.js",
+    "generate-links:local": "node generate-judge-links.js --local",
+    "manage-judges": "./manage-judges.sh"
   },
   "keywords": [],
   "author": "",

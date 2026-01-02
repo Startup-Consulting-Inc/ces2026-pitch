@@ -20,11 +20,11 @@ async function initializeFirebase() {
     try {
       const { SecretManagerServiceClient } = require('@google-cloud/secret-manager');
       const client = new SecretManagerServiceClient();
-      
+
       const [version] = await client.accessSecretVersion({
-        name: 'projects/711582759542/secrets/serviceAccountKey/versions/latest',
+        name: 'projects/ces2026-483021/secrets/serviceAccountKey-ces2026/versions/latest',
       });
-      
+
       const serviceAccountKey = JSON.parse(version.payload.data.toString());
       adminInitConfig.credential = admin.credential.cert(serviceAccountKey);
       console.log('Successfully loaded service account from Secret Manager for project:', serviceAccountKey.project_id);
@@ -41,11 +41,10 @@ async function initializeFirebase() {
 // Initialize Firebase and start server
 async function startServer() {
   await initializeFirebase();
-  
-  // Get a reference to the 'investorhub' database using getFirestore
-  const { getFirestore } = require('firebase-admin/firestore');
-  const db = getFirestore('investorhub');
-  console.log('Using Firestore database: investorhub');
+
+  // Use default Firestore database
+  const db = admin.firestore();
+  console.log('Using default Firestore database');
   const INVESTMENTS_COLLECTION = 'investments';
 
   const app = express();
@@ -53,14 +52,109 @@ async function startServer() {
   app.use(express.json());
   app.use(express.static(path.join(__dirname, 'public')));
 
-  app.post('/investments', async (req, res) => {
+  // Authentication middleware - verifies Firebase ID token
+  const authenticateUser = async (req, res, next) => {
+    try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ error: 'No authorization token provided' });
+      }
+      const idToken = authHeader.split('Bearer ')[1];
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      req.user = { uid: decodedToken.uid, email: decodedToken.email };
+      next();
+    } catch (error) {
+      console.error('Authentication error:', error);
+      return res.status(401).json({ error: 'Invalid or expired token' });
+    }
+  };
+
+  // Generate pre-authenticated link (Legacy - used for long tokens)
+  app.post('/auth/generate-link', async (req, res) => {
+    try {
+      const { email } = req.body;
+      const allowedEmails = ['jsong@slventures.io', 'elee@slventures.io'];
+      if (!allowedEmails.includes(email)) {
+        return res.status(403).json({ error: 'Email not authorized' });
+      }
+      const userRecord = await admin.auth().getUserByEmail(email);
+      const customToken = await admin.auth().createCustomToken(userRecord.uid, {
+        email: email,
+        role: 'judge'
+      });
+      const baseUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+      const authLink = `${baseUrl}?token=${customToken}`;
+      res.json({ link: authLink, email: email, expiresIn: '1 hour' });
+    } catch (error) {
+      console.error('Error generating auth link:', error);
+      res.status(500).json({ error: 'Failed to generate authentication link' });
+    }
+  });
+
+  // Verify short code and return custom token
+  app.post('/auth/verify-code', async (req, res) => {
+    try {
+      const { code } = req.body;
+      if (!code) {
+        return res.status(400).json({ error: 'Access code is required' });
+      }
+
+      console.log('Verifying access code:', code);
+
+      // Search for judge with this access code in Firestore
+      const judgesRef = db.collection('users');
+      const snapshot = await judgesRef.where('accessCode', '==', code).get();
+
+      if (snapshot.empty) {
+        console.log('Invalid access code:', code);
+        return res.status(401).json({ error: 'Invalid access code' });
+      }
+
+      const judgeData = snapshot.docs[0].data();
+      const uid = judgeData.uid;
+
+      // Generate custom token for the user
+      const customToken = await admin.auth().createCustomToken(uid, {
+        email: judgeData.email,
+        role: 'judge'
+      });
+
+      console.log('Code verified for:', judgeData.email);
+
+      res.json({
+        token: customToken,
+        email: judgeData.email,
+        displayName: judgeData.displayName
+      });
+    } catch (error) {
+      console.error('Error verifying access code:', error);
+      res.status(500).json({ error: 'Internal server error during code verification' });
+    }
+  });
+
+  app.post('/investments', authenticateUser, async (req, res) => {
     try {
       const investmentData = req.body;
-      const docRef = await db.collection(INVESTMENTS_COLLECTION).add({
+      const userEmail = req.user.email;
+
+      if (!investmentData.companyName || !investmentData.projectId) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      // Composite document ID for duplicate prevention
+      const docId = `${userEmail}_${investmentData.companyName}_${investmentData.projectId}`;
+
+      const dataToSave = {
         ...investmentData,
+        investorName: userEmail, // Override with authenticated email
         submissionTimestamp: admin.firestore.FieldValue.serverTimestamp(),
-      });
-      res.status(201).json({ id: docRef.id });
+        lastUpdatedBy: userEmail,
+      };
+
+      // Upsert: update if exists, create if not
+      await db.collection(INVESTMENTS_COLLECTION).doc(docId).set(dataToSave, { merge: true });
+
+      res.status(201).json({ id: docId, message: 'Investment decision saved successfully' });
     } catch (error) {
       console.error('Error saving investment:', error);
       res.status(500).json({ error: error.message || 'Internal Server Error' });

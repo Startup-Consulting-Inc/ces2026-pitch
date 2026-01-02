@@ -1,0 +1,38 @@
+# GCP Configuration
+project_id           = "ces2026-483021"
+firestore_project_id = "ces2026-87861"
+region               = "us-central1"
+service_name         = "investorhub"
+
+# Artifact Registry (set to true if you want to create a new registry)
+create_artifact_registry = false
+artifact_registry_repo   = "investorhub-images"
+
+# Secrets (replace with actual values)
+firebase_service_account_key = <<-EOT
+{
+  "type": "service_account",
+  "project_id": "your-project-id",
+  "private_key_id": "...",
+  "private_key": "...",
+  "client_email": "...",
+  "client_id": "...",
+  "auth_uri": "...",
+  "token_uri": "...",
+  "auth_provider_x509_cert_url": "...",
+  "client_x509_cert_url": "..."
+}
+EOT
+
+gemini_api_key                = "your-gemini-api-key"
+firebase_api_key              = "your-firebase-api-key"
+firebase_messaging_sender_id  = "your-sender-id"
+firebase_app_id               = "your-app-id"
+
+# Optional: Frontend URL (auto-generated if not provided)
+# frontend_url = "https://investorhub-711582759542.us-central1.run.app"
+
+# Optional: Cloud Build GitHub trigger
+enable_cloud_build_trigger = false
+# github_owner = "your-github-username"
+# github_repo  = "ces2026-pitch"

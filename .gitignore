@@ -27,4 +27,15 @@ dist-ssr
 
 
 backend/serviceAccountKey.json
+backend/judge-users.json
+backend/judge-links-*.json
+backend/judge-links-*.txt
 firebaseConfig.ts
+
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.backup
+terraform/*.tfvars
+terraform/.terraform.lock.hcl
+terraform/tfplan

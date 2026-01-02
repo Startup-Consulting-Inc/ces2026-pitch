@@ -1,11 +1,19 @@
 steps:
 # Build the container image
 - name: 'gcr.io/cloud-builders/docker'
-  args: ['build', '-t', 'gcr.io/myresume-457817/investorhub', '.']
+  args: [
+    'build',
+    '-t', 'gcr.io/ces2026-483021/pitchhub',
+    '--build-arg', 'VITE_FIREBASE_API_KEY=$_VITE_FIREBASE_API_KEY',
+    '--build-arg', 'VITE_FIREBASE_MESSAGING_SENDER_ID=$_VITE_FIREBASE_MESSAGING_SENDER_ID',
+    '--build-arg', 'VITE_FIREBASE_APP_ID=$_VITE_FIREBASE_APP_ID',
+    '--build-arg', 'VITE_API_URL=$_VITE_API_URL',
+    '.'
+  ]
 
 # Push the container image to Container Registry
 - name: 'gcr.io/cloud-builders/docker'
-  args: ['push', 'gcr.io/myresume-457817/investorhub']
+  args: ['push', 'gcr.io/ces2026-483021/pitchhub']
 
 # Deploy container image to Cloud Run in the correct project
 - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
@@ -13,21 +21,27 @@ steps:
   args:
   - 'run'
   - 'deploy'
-  - 'investorhub'
+  - 'pitchhub'
   - '--image'
-  - 'gcr.io/myresume-457817/investorhub'
+  - 'gcr.io/ces2026-483021/pitchhub'
   - '--region'
   - 'us-central1'
   - '--platform'
   - 'managed'
   - '--allow-unauthenticated'
-  - '--service-account'
-  - '711582759542-compute@developer.gserviceaccount.com'
   - '--project'
-  - 'myresume-457817'
+  - 'ces2026-483021'
+  - '--set-env-vars'
+  - 'GOOGLE_CLOUD_PROJECT=ces2026-87861,NODE_ENV=production,FRONTEND_URL=https://pitchhub-cbqh4ikodq-uc.a.run.app'
 
 images:
-- 'gcr.io/myresume-457817/investorhub'
+- 'gcr.io/ces2026-483021/pitchhub'
+
+substitutions:
+  _VITE_FIREBASE_API_KEY: ""
+  _VITE_FIREBASE_MESSAGING_SENDER_ID: ""
+  _VITE_FIREBASE_APP_ID: ""
+  _VITE_API_URL: ""
 
 options:
-  logging: CLOUD_LOGGING_ONLY 
+  logging: CLOUD_LOGGING_ONLY
