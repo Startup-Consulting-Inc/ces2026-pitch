@@ -11,7 +11,8 @@ admin.initializeApp({
 const db = admin.firestore();
 
 // Configuration
-const PRODUCTION_URL = 'https://pitchhub-cbqh4ikodq-uc.a.run.app';
+// const PRODUCTION_URL = 'https://pitchhub-cbqh4ikodq-uc.a.run.app';
+const PRODUCTION_URL = 'https://pitchhub.ai-biz.app';
 const LOCAL_URL = 'http://localhost:5173';
 
 // Use production URL by default, can be overridden with command line arg

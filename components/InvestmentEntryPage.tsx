@@ -1,8 +1,6 @@
-import React, { useState, useCallback } from 'react';
-import { InvestmentData } from '../types';
+import React, { useState, useCallback, useEffect } from 'react';
+import { InvestmentData, Organization, Company } from '../types';
 import {
-  ORGANIZATIONS,
-  COMPANIES_BY_ORGANIZATION,
   SCORING_CATEGORIES,
   MIN_RATING,
   MAX_RATING,
@@ -11,7 +9,11 @@ import {
 } from '../constants';
 import DropdownSelect from './DropdownSelect';
 import RatingInput from './RatingInput';
-import { saveInvestmentData } from '../services/firebaseService'; // Import the service
+import { saveInvestmentData } from '../services/firebaseService';
+import {
+  fetchOrganizations,
+  fetchCompaniesByOrganizationName
+} from '../services/organizationService';
 
 const InvestmentEntryPage: React.FC = () => {
   const initialScores = SCORING_CATEGORIES.reduce((acc, category) => {
@@ -19,14 +21,68 @@ const InvestmentEntryPage: React.FC = () => {
     return acc;
   }, {} as Record<string, number>);
 
+  // Form state
   const [organization, setOrganization] = useState<string>('');
   const [companyName, setCompanyName] = useState<string>('');
   const [scores, setScores] = useState<Record<string, number>>(initialScores);
   const [overallComment, setOverallComment] = useState<string>('');
 
+  // Dynamic data state
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
+
+  // Loading and error state
+  const [isLoadingOrgs, setIsLoadingOrgs] = useState<boolean>(true);
+  const [isLoadingCompanies, setIsLoadingCompanies] = useState<boolean>(false);
+  const [dataError, setDataError] = useState<string | null>(null);
+
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submissionMessage, setSubmissionMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  // Fetch organizations on component mount
+  useEffect(() => {
+    const loadOrganizations = async () => {
+      try {
+        setIsLoadingOrgs(true);
+        setDataError(null);
+        const orgsData = await fetchOrganizations();
+        setOrganizations(orgsData);
+      } catch (error: any) {
+        console.error('Failed to load organizations:', error);
+        setDataError(error.message || 'Failed to load organizations');
+      } finally {
+        setIsLoadingOrgs(false);
+      }
+    };
+
+    loadOrganizations();
+  }, []);
+
+  // Fetch companies when organization changes
+  useEffect(() => {
+    const loadCompanies = async () => {
+      if (!organization) {
+        setCompanies([]);
+        return;
+      }
+
+      try {
+        setIsLoadingCompanies(true);
+        setDataError(null);
+        const companiesData = await fetchCompaniesByOrganizationName(organization);
+        setCompanies(companiesData);
+      } catch (error: any) {
+        console.error('Failed to load companies:', error);
+        setDataError(error.message || 'Failed to load companies');
+        setCompanies([]);
+      } finally {
+        setIsLoadingCompanies(false);
+      }
+    };
+
+    loadCompanies();
+  }, [organization]);
 
   const handleScoreChange = useCallback((category: string, newScore: number) => {
     setScores((prevScores: Record<string, number>) => ({ ...prevScores, [category]: newScore }));
@@ -50,8 +106,7 @@ const InvestmentEntryPage: React.FC = () => {
 
   // Get filtered companies based on selected organization
   const getFilteredCompanies = (): string[] => {
-    if (!organization) return [];
-    return COMPANIES_BY_ORGANIZATION[organization] || [];
+    return companies.map(company => company.name);
   };
 
   const resetForm = () => {
@@ -124,6 +179,14 @@ const InvestmentEntryPage: React.FC = () => {
       </div>
       <h1 className="text-3xl font-bold text-gray-800 mb-8 text-center border-b pb-4">Pitch Score Card</h1>
 
+      {/* Data loading error */}
+      {dataError && (
+        <div className="p-4 mb-6 rounded-md bg-red-100 text-red-700 border border-red-300" role="alert">
+          <p className="font-semibold">Error loading data:</p>
+          <p>{dataError}</p>
+        </div>
+      )}
+
       {submissionMessage && (
         <div className={`p-4 mb-6 rounded-md ${submissionMessage.includes('successfully') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}
           role="alert"
@@ -141,10 +204,11 @@ const InvestmentEntryPage: React.FC = () => {
               <DropdownSelect
                 id="organization"
                 label="Organization"
-                options={ORGANIZATIONS}
+                options={organizations.map(org => org.name)}
                 value={organization}
                 onChange={handleOrganizationChange}
                 required
+                isLoading={isLoadingOrgs}
                 className={formErrors.organization ? 'border-red-500' : ''}
               />
               {formErrors.organization && <p className="text-red-500 text-xs mt-1">{formErrors.organization}</p>}
@@ -158,6 +222,7 @@ const InvestmentEntryPage: React.FC = () => {
                 onChange={(e) => setCompanyName(e.target.value)}
                 required
                 disabled={!organization}
+                isLoading={isLoadingCompanies}
                 className={formErrors.companyName ? 'border-red-500' : ''}
               />
               {formErrors.companyName && <p className="text-red-500 text-xs mt-1">{formErrors.companyName}</p>}
