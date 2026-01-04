@@ -47,6 +47,17 @@ async function startServer() {
   console.log('Using default Firestore database');
   const INVESTMENTS_COLLECTION = 'investments';
 
+  // In-memory cache for organizations and companies
+  const cache = {
+    organizations: { data: null, timestamp: null },
+    companiesByOrg: new Map() // organizationId -> { data, timestamp }
+  };
+  const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+  function isCacheValid(timestamp) {
+    return timestamp && (Date.now() - timestamp < CACHE_TTL);
+  }
+
   const app = express();
   app.use(cors());
   app.use(express.json());
@@ -129,6 +140,111 @@ async function startServer() {
     } catch (error) {
       console.error('Error verifying access code:', error);
       res.status(500).json({ error: 'Internal server error during code verification' });
+    }
+  });
+
+  // GET /api/organizations - Fetch all active organizations
+  app.get('/api/organizations', async (req, res) => {
+    try {
+      // Check cache first
+      if (isCacheValid(cache.organizations.timestamp)) {
+        console.log('Returning cached organizations');
+        return res.json({
+          organizations: cache.organizations.data,
+          count: cache.organizations.data.length,
+          cached: true
+        });
+      }
+
+      // Fetch from Firestore
+      const snapshot = await db.collection('organizations')
+        .where('isActive', '==', true)
+        .orderBy('displayOrder', 'asc')
+        .get();
+
+      const organizations = snapshot.docs.map(doc => ({
+        id: doc.id,
+        name: doc.data().name,
+        displayOrder: doc.data().displayOrder,
+        isActive: doc.data().isActive
+      }));
+
+      // Update cache
+      cache.organizations = {
+        data: organizations,
+        timestamp: Date.now()
+      };
+
+      console.log(`Fetched ${organizations.length} active organizations from Firestore`);
+
+      res.json({
+        organizations,
+        count: organizations.length,
+        cached: false
+      });
+    } catch (error) {
+      console.error('Error fetching organizations:', error);
+      res.status(500).json({ error: 'Failed to fetch organizations' });
+    }
+  });
+
+  // GET /api/companies - Fetch active companies (optionally filtered by organization)
+  app.get('/api/companies', async (req, res) => {
+    try {
+      const { organizationId, organizationName } = req.query;
+      const cacheKey = organizationId || organizationName || 'all';
+
+      // Check cache first
+      if (cache.companiesByOrg.has(cacheKey)) {
+        const cachedData = cache.companiesByOrg.get(cacheKey);
+        if (isCacheValid(cachedData.timestamp)) {
+          console.log(`Returning cached companies for: ${cacheKey}`);
+          return res.json({
+            companies: cachedData.data,
+            count: cachedData.data.length,
+            cached: true
+          });
+        }
+      }
+
+      // Build Firestore query
+      let query = db.collection('companies').where('isActive', '==', true);
+
+      if (organizationId) {
+        query = query.where('organizationId', '==', organizationId);
+      } else if (organizationName) {
+        query = query.where('organizationName', '==', organizationName);
+      }
+
+      query = query.orderBy('displayOrder', 'asc');
+
+      const snapshot = await query.get();
+
+      const companies = snapshot.docs.map(doc => ({
+        id: doc.id,
+        name: doc.data().name,
+        organizationId: doc.data().organizationId,
+        organizationName: doc.data().organizationName,
+        displayOrder: doc.data().displayOrder,
+        isActive: doc.data().isActive
+      }));
+
+      // Update cache
+      cache.companiesByOrg.set(cacheKey, {
+        data: companies,
+        timestamp: Date.now()
+      });
+
+      console.log(`Fetched ${companies.length} active companies from Firestore (filter: ${cacheKey})`);
+
+      res.json({
+        companies,
+        count: companies.length,
+        cached: false
+      });
+    } catch (error) {
+      console.error('Error fetching companies:', error);
+      res.status(500).json({ error: 'Failed to fetch companies' });
     }
   });
 

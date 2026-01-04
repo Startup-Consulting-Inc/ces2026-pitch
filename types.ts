@@ -7,3 +7,24 @@ export interface InvestmentData {
   submissionDate?: string;
   submissionTimestamp?: any;
 }
+
+export interface Organization {
+  id: string;
+  name: string;
+  displayOrder: number;
+  isActive?: boolean;
+}
+
+export interface Company {
+  id: string;
+  name: string;
+  organizationId: string;
+  organizationName: string;
+  displayOrder: number;
+  isActive?: boolean;
+}
+
+export interface CachedData<T> {
+  data: T;
+  timestamp: number;
+}

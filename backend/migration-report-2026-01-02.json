@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-01-02T16:04:23.172Z",
+  "stats": {
+    "organizations": {
+      "created": 4,
+      "skipped": 0
+    },
+    "companies": {
+      "created": 50,
+      "skipped": 0
+    }
+  },
+  "organizations": [
+    "Daejeon Metropolitan City",
+    "Gangwon Technopark",
+    "KIST(Korea Institute of Science and Technology)",
+    "Jeollabuk-Do"
+  ],
+  "totalCompanies": 50
+}

@@ -1,67 +1,19 @@
-// Organization list
-export const ORGANIZATIONS: string[] = ['Daejeon Metropolitan City', 'Gangwon Technopark', 'KIST(Korea Institute of Science and Technology)', 'Jeollabuk-Do'];
+/**
+ * DEPRECATED: Organizations and companies are now managed in Firestore database.
+ *
+ * Use the following instead:
+ * - Frontend: import { fetchOrganizations, fetchCompaniesByOrganizationName } from '../services/organizationService'
+ * - Backend: Query 'organizations' and 'companies' collections directly from Firestore
+ *
+ * These constants are kept here only for reference and migration scripts.
+ * DO NOT use them in application code.
+ */
 
-// Companies organized by organization
-export const COMPANIES_BY_ORGANIZATION: Record<string, string[]> = {
-  'Daejeon Metropolitan City': [
-    'Cool Micro',
-    'Linsol',
-    'Quantum Eye',
-    'MyLink',
-    'Wi-Power-One',
-    'QuantumCat',
-    'Korea Nano Oat',
-    'CT',
-    'Lumen Lab',
-    'LiBEST',
-    'Dalo Aerospace',
-    'Stone Lab',
-    'GeneOn Biotech',
-    'Uniplatech',
-    'Everyshim'
-  ],
-  'Gangwon Technopark': [
-    'Real Time Medi Check',
-    'the Little Cat',
-    'Mezoo',
-    'VISIT',
-    'Scent of Sound',
-    'SIMSTECH',
-    'Solum Advanced Materials',
-    'Smart E&C',
-    'FDTECH',
-    'AIDOT',
-    'Undermilli',
-    'AIMneXt',
-    'Audiso',
-    'Y-TECH',
-    'Woodang Network',
-    'Ustation',
-    'Tricomtek',
-    'Team Elysium',
-    'Pawzmedi',
-  ],
-  'KIST(Korea Institute of Science and Technology)': [
-    '(AI)²',
-    'Meta-CPS SmartEnergy',
-    'oOoBOT',
-    'FluxiHeal',
-    'AHRxD',
-    'AI for Earth System',
-    'Lithium Niobate Quantum Photonic Chi. CTScan',
-    'Hynova™',
-    'Nano-gap Biosensor for Alzheimer’s',
-    'NPI-Finder.Nanotube Fibers & Textiles',
-    'Bedivere',
-    'Full-Cycle AI Rehabilitation 4DEY',
-    'PhytoWorks Nitro',
-  ],
-  'Jeollabuk-Do': [
-    'DeepSales',
-    'AirLab',
-    'Crosshub',
-  ],
-};
+// DEPRECATED - Use database instead
+// export const ORGANIZATIONS: string[] = ['Daejeon Metropolitan City', 'Gangwon Technopark', 'KIST(Korea Institute of Science and Technology)', 'Jeollabuk-Do'];
+
+// DEPRECATED - Use database instead
+// export const COMPANIES_BY_ORGANIZATION: Record<string, string[]> = { ... };
 
 export const SCORING_CATEGORIES: string[] = [
   'Problem and Solution',
